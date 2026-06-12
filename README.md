@@ -1,6 +1,6 @@
 # Vaibhav's Ekadashi Agent
 
-A peaceful, premium web application that ensures devotees never miss an Ekadashi reminder.
+A peaceful web application that helps devotees never miss an Ekadashi reminder.
 
 ## Features
 - Email subscription with automatic calendar invitations (.ics)
