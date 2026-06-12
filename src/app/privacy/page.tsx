@@ -133,6 +133,10 @@ export default function PrivacyPage() {
 
         <footer className="mt-12 pt-6 border-t border-gold/10 text-center">
           <p className="text-xs text-cream-muted/40">
+            <Link href="/terms" className="hover:text-cream-muted/60 transition-colors">
+              Terms
+            </Link>
+            {" · "}
             Sent with devotion by Vaibhav&apos;s Personal Agent
           </p>
         </footer>

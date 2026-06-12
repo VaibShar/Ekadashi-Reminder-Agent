@@ -11,6 +11,10 @@ export function ClientFooter() {
           Privacy
         </a>
         {" · "}
+        <a href="/terms" className="hover:text-cream-muted/60 transition-colors">
+          Terms
+        </a>
+        {" · "}
         Sent with devotion by Vaibhav&apos;s Personal Agent
       </p>
     </footer>
