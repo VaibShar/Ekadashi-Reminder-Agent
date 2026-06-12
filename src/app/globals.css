@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-devanagari: "Noto Serif Devanagari", "Noto Sans Devanagari", serif;
+
+  --color-deep-night: #0c0f1a;
+  --color-midnight: #12182b;
+  --color-indigo-glow: #1a2340;
+  --color-peacock: #0d4f4f;
+  --color-peacock-light: #1a7a7a;
+  --color-gold: #d4a853;
+  --color-gold-soft: #e8c97a;
+  --color-gold-muted: #b8924a;
+  --color-cream: #f5f0e8;
+  --color-cream-muted: #c9c4bc;
+  --color-flame: #f0a050;
+  --color-flame-bright: #ffc870;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--color-deep-night);
+    color: var(--color-cream);
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+@keyframes float-gentle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes glow-pulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.7; }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+
+@keyframes flame-flicker {
+  0%, 100% { transform: scaleY(1) scaleX(1); opacity: 1; }
+  25% { transform: scaleY(1.08) scaleX(0.95); opacity: 0.95; }
+  50% { transform: scaleY(0.96) scaleX(1.02); opacity: 1; }
+  75% { transform: scaleY(1.04) scaleX(0.98); opacity: 0.92; }
+}
+
+.animate-float {
+  animation: float-gentle 4s ease-in-out infinite;
+}
+
+.animate-glow-pulse {
+  animation: glow-pulse 3s ease-in-out infinite;
+}
+
+.animate-flame {
+  animation: flame-flicker 2s ease-in-out infinite;
+}
+
+.peacock-pattern {
+  background-image:
+    radial-gradient(ellipse 80% 50% at 20% 80%, rgba(26, 122, 122, 0.12) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 20%, rgba(212, 168, 83, 0.08) 0%, transparent 55%),
+    radial-gradient(circle at 50% 50%, rgba(26, 35, 64, 0.5) 0%, transparent 70%);
+}
+
+.temple-light {
+  background:
+    radial-gradient(ellipse 120% 80% at 50% -20%, rgba(212, 168, 83, 0.15) 0%, transparent 50%),
+    radial-gradient(ellipse 80% 60% at 50% 100%, rgba(13, 79, 79, 0.2) 0%, transparent 50%),
+    linear-gradient(180deg, var(--color-midnight) 0%, var(--color-deep-night) 100%);
+}
+
+.gold-text {
+  background: linear-gradient(135deg, var(--color-gold-soft), var(--color-gold), var(--color-gold-muted));
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.flute-line {
+  background: linear-gradient(90deg, transparent, rgba(212, 168, 83, 0.3), transparent);
+  height: 1px;
+}
+
+.font-devanagari {
+  font-family: var(--font-devanagari);
+}
+
+.shloka-block {
+  position: relative;
+  padding: 0.75rem 1rem;
+}
+
+.shloka-block::before,
+.shloka-block::after {
+  content: "";
+  display: block;
+  height: 1px;
+  max-width: 8rem;
+  margin-inline: auto;
+  background: linear-gradient(90deg, transparent, rgba(212, 168, 83, 0.3), transparent);
+}
+
+.shloka-block::before {
+  margin-bottom: 0.625rem;
+}
+
+.shloka-block::after {
+  margin-top: 0.625rem;
+}
