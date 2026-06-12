@@ -8,6 +8,12 @@ export interface EkadashiEvent {
   paksha: string;
 }
 
+/** YYYY-MM-DD in IST — use as stable key for tracking invites/reminders. */
+export function ekadashiDateKey(date: Date): string {
+  const { year, month, day } = getISTParts(date);
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
 /** Convert local IST wall-clock to Date for calculations. */
 function istDateAt(hours: number, base: Date): Date {
   const d = new Date(base);

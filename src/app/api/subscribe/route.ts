@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
-import { getEkadashisFromSubscription } from "@/lib/ekadashi";
-import { addSubscriber } from "@/lib/subscribers";
-import { sendWelcomeWithCalendar } from "@/lib/email";
+import { getFirstReminderEkadashi } from "@/lib/ekadashi";
+import { addSubscriber, setCalendarEventIds, markReminderSent } from "@/lib/subscribers";
+import { sendCalendarInvite } from "@/lib/google/calendar";
+import { sendWelcomeEmail } from "@/lib/google/gmail";
+import { ekadashiDateKey } from "@/lib/ekadashi";
 
 export async function POST(request: Request) {
   try {
@@ -15,20 +17,55 @@ export async function POST(request: Request) {
       );
     }
 
-    const subscriber = await addSubscriber(email);
-    const events = getEkadashisFromSubscription(new Date(subscriber.subscribedAt));
+    const { subscriber, isNew, reactivated } = await addSubscriber(email);
 
-    const emailResult = await sendWelcomeWithCalendar(subscriber.email, events);
+    if (!isNew && !reactivated) {
+      return NextResponse.json({
+        success: true,
+        email: subscriber.email,
+        alreadySubscribed: true,
+        message: "You are already subscribed.",
+      });
+    }
+
+    const subscribedAt = new Date(subscriber.subscribedAt);
+    const firstEkadashi = getFirstReminderEkadashi(subscribedAt);
+
+    if (!firstEkadashi) {
+      return NextResponse.json({
+        success: true,
+        email: subscriber.email,
+        note: "Subscribed, but no upcoming Ekadashi found.",
+      });
+    }
+
+    // Only the next Ekadashi invite — sent immediately on first subscribe
+    const calendarResult = await sendCalendarInvite(
+      subscriber.email,
+      firstEkadashi,
+    );
+
+    if (calendarResult.sent && calendarResult.eventId) {
+      await setCalendarEventIds(subscriber.email, {
+        [calendarResult.dateKey]: calendarResult.eventId,
+      });
+      await markReminderSent(subscriber.email, calendarResult.dateKey);
+    }
+
+    const emailResult = calendarResult.sent
+      ? await sendWelcomeEmail(subscriber.email, firstEkadashi.name)
+      : { sent: false, reason: calendarResult.reason };
 
     return NextResponse.json({
       success: true,
       email: subscriber.email,
-      ekadashiCount: events.length,
-      firstEkadashi: events[0]?.name ?? null,
+      firstEkadashi: firstEkadashi.name,
+      firstEkadashiDate: ekadashiDateKey(firstEkadashi.date),
+      calendarInviteSent: calendarResult.sent,
       emailSent: emailResult.sent,
-      emailNote: emailResult.sent
-        ? undefined
-        : emailResult.reason ?? "Email service not configured",
+      note: calendarResult.sent
+        ? `Calendar invite sent for ${firstEkadashi.name}. Future invites arrive one day before each Ekadashi at 5 PM.`
+        : calendarResult.reason ?? emailResult.reason ?? "Google not configured",
     });
   } catch (error) {
     console.error("Subscribe error:", error);

@@ -7,6 +7,7 @@ export interface Subscriber {
   subscribedAt: string;
   remindersSent: string[];
   unsubscribedAt?: string | null;
+  calendarEventIds?: Record<string, string>;
 }
 
 const REDIS_KEY = "ekadashi:subscribers";
@@ -73,7 +74,19 @@ export async function getActiveSubscribers(): Promise<Subscriber[]> {
   return subscribers.filter((s) => !s.unsubscribedAt);
 }
 
-export async function addSubscriber(email: string): Promise<Subscriber> {
+export async function getSubscriberByEmail(
+  email: string,
+): Promise<Subscriber | null> {
+  const normalized = email.trim().toLowerCase();
+  const subscribers = await readSubscribers();
+  return subscribers.find((s) => s.email === normalized) ?? null;
+}
+
+export async function addSubscriber(email: string): Promise<{
+  subscriber: Subscriber;
+  isNew: boolean;
+  reactivated: boolean;
+}> {
   const subscribers = await readSubscribers();
   const normalized = email.trim().toLowerCase();
   const existing = subscribers.find((s) => s.email === normalized);
@@ -83,9 +96,11 @@ export async function addSubscriber(email: string): Promise<Subscriber> {
       existing.unsubscribedAt = null;
       existing.subscribedAt = new Date().toISOString();
       existing.remindersSent = [];
+      existing.calendarEventIds = {};
       await writeSubscribers(subscribers);
+      return { subscriber: existing, isNew: false, reactivated: true };
     }
-    return existing;
+    return { subscriber: existing, isNew: false, reactivated: false };
   }
 
   const subscriber: Subscriber = {
@@ -93,16 +108,38 @@ export async function addSubscriber(email: string): Promise<Subscriber> {
     subscribedAt: new Date().toISOString(),
     remindersSent: [],
     unsubscribedAt: null,
+    calendarEventIds: {},
   };
 
   subscribers.push(subscriber);
   await writeSubscribers(subscribers);
-  return subscriber;
+  return { subscriber, isNew: true, reactivated: false };
+}
+
+export async function setCalendarEventIds(
+  email: string,
+  eventIds: Record<string, string>,
+): Promise<void> {
+  const subscribers = await readSubscribers();
+  const normalized = email.trim().toLowerCase();
+  const subscriber = subscribers.find((s) => s.email === normalized);
+  if (!subscriber) return;
+
+  subscriber.calendarEventIds = {
+    ...subscriber.calendarEventIds,
+    ...eventIds,
+  };
+  await writeSubscribers(subscribers);
 }
 
 export async function unsubscribeEmail(
   email: string,
-): Promise<{ success: boolean; reason?: string; already?: boolean }> {
+): Promise<{
+  success: boolean;
+  reason?: string;
+  already?: boolean;
+  calendarEventIds?: Record<string, string>;
+}> {
   const subscribers = await readSubscribers();
   const normalized = email.trim().toLowerCase();
   const subscriber = subscribers.find((s) => s.email === normalized);
@@ -111,13 +148,16 @@ export async function unsubscribeEmail(
     return { success: false, reason: "This email is not subscribed." };
   }
 
+  const eventIds = subscriber.calendarEventIds ?? {};
+
   if (subscriber.unsubscribedAt) {
-    return { success: true, already: true };
+    return { success: true, already: true, calendarEventIds: eventIds };
   }
 
   subscriber.unsubscribedAt = new Date().toISOString();
+  subscriber.calendarEventIds = {};
   await writeSubscribers(subscribers);
-  return { success: true, already: false };
+  return { success: true, already: false, calendarEventIds: eventIds };
 }
 
 export async function markReminderSent(

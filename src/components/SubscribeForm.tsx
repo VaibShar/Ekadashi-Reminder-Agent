@@ -14,7 +14,7 @@ export function SubscribeForm() {
     if (!email.trim()) return;
 
     setStatus("loading");
-    setMessage("");
+    setMessage("Sending your first calendar invite…");
 
     try {
       const res = await fetch("/api/subscribe", {
@@ -33,9 +33,9 @@ export function SubscribeForm() {
 
       setStatus("success");
       setMessage(
-        data.emailSent
-          ? `Hare Krishna 🙏 Reminders set. Check your inbox for calendar invites.`
-          : `Hare Krishna 🙏 You are subscribed.`,
+        data.calendarInviteSent
+          ? `Jai ho Thakur ji ki 🙏 Invite sent for ${data.firstEkadashi ?? "your next Ekadashi"}. Future invites arrive one day before at 5 PM.`
+          : `Subscribed.${data.note ? ` (${data.note})` : ""}`,
       );
       setEmail("");
     } catch {
@@ -69,7 +69,9 @@ export function SubscribeForm() {
             transition-all duration-300 shadow-lg shadow-gold/10
             disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
         >
-          {status === "loading" ? "Subscribing…" : "Get Reminders"}
+          {status === "loading"
+            ? "Sending invites…"
+            : "Get Reminders"}
         </button>
       </form>
 

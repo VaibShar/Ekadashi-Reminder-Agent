@@ -15,6 +15,8 @@ interface TimeLeft {
   seconds: number;
 }
 
+type CountdownState = { status: "pending" } | { status: "active"; time: TimeLeft } | { status: "expired" };
+
 function calcTimeLeft(target: Date): TimeLeft | null {
   const diff = target.getTime() - Date.now();
   if (diff <= 0) return null;
@@ -39,17 +41,22 @@ function Unit({ value, label }: { value: number; label: string }) {
   );
 }
 
+const PLACEHOLDER: TimeLeft = { days: 0, hours: 0, minutes: 0, seconds: 0 };
+
 export function Countdown({ targetDate, ekadashiName, displayDate }: CountdownProps) {
-  const [timeLeft, setTimeLeft] = useState<TimeLeft | null>(() =>
-    calcTimeLeft(targetDate),
-  );
+  const [state, setState] = useState<CountdownState>({ status: "pending" });
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeLeft(calcTimeLeft(targetDate));
-    }, 1000);
+    const tick = () => {
+      const time = calcTimeLeft(targetDate);
+      setState(time ? { status: "active", time } : { status: "expired" });
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
   }, [targetDate]);
+
+  const time = state.status === "active" ? state.time : PLACEHOLDER;
 
   return (
     <section
@@ -66,22 +73,26 @@ export function Countdown({ targetDate, ekadashiName, displayDate }: CountdownPr
           <p className="text-xs text-cream-muted truncate">{displayDate}</p>
         </div>
 
-        {timeLeft ? (
-          <div className="flex justify-center sm:justify-end items-center gap-1.5 sm:gap-2 shrink-0">
-            <Unit value={timeLeft.days} label="Days" />
-            <span className="text-gold/30 text-lg font-display pb-3">:</span>
-            <Unit value={timeLeft.hours} label="Hrs" />
-            <span className="text-gold/30 text-lg font-display pb-3">:</span>
-            <Unit value={timeLeft.minutes} label="Min" />
-            <span className="text-gold/30 text-lg font-display pb-3 hidden sm:inline">:</span>
-            <div className="hidden sm:block">
-              <Unit value={timeLeft.seconds} label="Sec" />
-            </div>
-          </div>
-        ) : (
+        {state.status === "expired" ? (
           <p className="text-sm text-gold font-display text-center sm:text-right">
             Ekadashi is upon us 🙏
           </p>
+        ) : (
+          <div
+            className={`flex justify-center sm:justify-end items-center gap-1.5 sm:gap-2 shrink-0${
+              state.status === "pending" ? " opacity-50" : ""
+            }`}
+          >
+            <Unit value={time.days} label="Days" />
+            <span className="text-gold/30 text-lg font-display pb-3">:</span>
+            <Unit value={time.hours} label="Hrs" />
+            <span className="text-gold/30 text-lg font-display pb-3">:</span>
+            <Unit value={time.minutes} label="Min" />
+            <span className="text-gold/30 text-lg font-display pb-3 hidden sm:inline">:</span>
+            <div className="hidden sm:block">
+              <Unit value={time.seconds} label="Sec" />
+            </div>
+          </div>
         )}
       </div>
     </section>

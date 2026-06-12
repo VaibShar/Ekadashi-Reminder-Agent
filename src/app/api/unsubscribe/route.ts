@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { unsubscribeEmail } from "@/lib/subscribers";
+import { cancelCalendarInvites } from "@/lib/google/calendar";
 
 export async function POST(request: Request) {
   try {
@@ -19,11 +20,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: result.reason }, { status: 404 });
     }
 
+    if (!result.already && result.calendarEventIds) {
+      await cancelCalendarInvites(result.calendarEventIds);
+    }
+
     return NextResponse.json({
       success: true,
       message: result.already
         ? "This email is already unsubscribed."
-        : "Unsubscribed. You will no longer receive Ekadashi reminders.",
+        : "Unsubscribed. Calendar invites cancelled and reminders stopped.",
     });
   } catch (error) {
     console.error("Unsubscribe error:", error);

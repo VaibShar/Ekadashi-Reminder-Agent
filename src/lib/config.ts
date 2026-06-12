@@ -1,10 +1,8 @@
 export const APP_NAME = "Vaibhav's Ekadashi Agent";
 
-export const REMINDER_MESSAGE = `Hare Krishna 🙏
+export const REMINDER_MESSAGE = `Jai ho Thakur ji ki 🙏
 
 Tomorrow is Ekadashi.
-
-Please remember the sacred Ekadashi vrata and engage in Hari Naam.
 
 Sent with devotion by Vaibhav's Personal Agent.`;
 

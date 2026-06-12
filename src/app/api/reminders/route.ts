@@ -2,9 +2,15 @@ import { NextResponse } from "next/server";
 import {
   getEkadashisFromSubscription,
   getReminderDateForEkadashi,
+  ekadashiDateKey,
 } from "@/lib/ekadashi";
-import { getActiveSubscribers, markReminderSent } from "@/lib/subscribers";
-import { sendEkadashiReminder } from "@/lib/email";
+import {
+  getActiveSubscribers,
+  markReminderSent,
+  setCalendarEventIds,
+} from "@/lib/subscribers";
+import { sendCalendarInvite } from "@/lib/google/calendar";
+import { sendEkadashiReminder } from "@/lib/google/gmail";
 import { getISTParts, isSameISTDay } from "@/lib/timezone";
 
 function isAuthorized(request: Request): boolean {
@@ -14,10 +20,6 @@ function isAuthorized(request: Request): boolean {
   }
   const auth = request.headers.get("authorization");
   return auth === `Bearer ${secret}`;
-}
-
-function dateKey(date: Date): string {
-  return date.toISOString().slice(0, 10);
 }
 
 export async function GET(request: Request) {
@@ -38,28 +40,45 @@ export async function GET(request: Request) {
   }
 
   const subscribers = await getActiveSubscribers();
-  const results: { email: string; ekadashi: string; sent: boolean; reason?: string }[] = [];
+  const results: {
+    email: string;
+    ekadashi: string;
+    inviteSent: boolean;
+    emailSent: boolean;
+    reason?: string;
+  }[] = [];
 
   for (const subscriber of subscribers) {
     const subscribedAt = new Date(subscriber.subscribedAt);
     const events = getEkadashisFromSubscription(subscribedAt);
+    const existingIds = subscriber.calendarEventIds ?? {};
 
     for (const event of events) {
+      const key = ekadashiDateKey(event.date);
       const reminderAt = getReminderDateForEkadashi(event.date);
-      const key = dateKey(event.date);
 
-      if (subscriber.remindersSent.includes(key)) continue;
+      // Skip if invite already sent (including the immediate one on subscribe)
+      if (existingIds[key]) continue;
       if (!isSameISTDay(now, reminderAt)) continue;
 
-      const result = await sendEkadashiReminder(subscriber.email, event);
-      if (result.sent) {
+      const inviteResult = await sendCalendarInvite(subscriber.email, event);
+      let emailSent = false;
+
+      if (inviteResult.sent && inviteResult.eventId) {
+        await setCalendarEventIds(subscriber.email, {
+          [inviteResult.dateKey]: inviteResult.eventId,
+        });
+        const emailResult = await sendEkadashiReminder(subscriber.email, event);
+        emailSent = emailResult.sent;
         await markReminderSent(subscriber.email, key);
       }
+
       results.push({
         email: subscriber.email,
         ekadashi: event.name,
-        sent: result.sent,
-        reason: result.reason,
+        inviteSent: inviteResult.sent,
+        emailSent,
+        reason: inviteResult.reason,
       });
     }
   }
