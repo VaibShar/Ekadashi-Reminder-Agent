@@ -3,7 +3,7 @@ import {
   getEkadashisFromSubscription,
   getReminderDateForEkadashi,
 } from "@/lib/ekadashi";
-import { getSubscribers, markReminderSent } from "@/lib/subscribers";
+import { getActiveSubscribers, markReminderSent } from "@/lib/subscribers";
 import { sendEkadashiReminder } from "@/lib/email";
 import { getISTParts, isSameISTDay } from "@/lib/timezone";
 
@@ -37,7 +37,7 @@ export async function GET(request: Request) {
     });
   }
 
-  const subscribers = await getSubscribers();
+  const subscribers = await getActiveSubscribers();
   const results: { email: string; ekadashi: string; sent: boolean; reason?: string }[] = [];
 
   for (const subscriber of subscribers) {

@@ -6,6 +6,7 @@ export interface Subscriber {
   email: string;
   subscribedAt: string;
   remindersSent: string[];
+  unsubscribedAt?: string | null;
 }
 
 const REDIS_KEY = "ekadashi:subscribers";
@@ -67,12 +68,23 @@ export async function getSubscribers(): Promise<Subscriber[]> {
   return readSubscribers();
 }
 
+export async function getActiveSubscribers(): Promise<Subscriber[]> {
+  const subscribers = await readSubscribers();
+  return subscribers.filter((s) => !s.unsubscribedAt);
+}
+
 export async function addSubscriber(email: string): Promise<Subscriber> {
   const subscribers = await readSubscribers();
   const normalized = email.trim().toLowerCase();
   const existing = subscribers.find((s) => s.email === normalized);
 
   if (existing) {
+    if (existing.unsubscribedAt) {
+      existing.unsubscribedAt = null;
+      existing.subscribedAt = new Date().toISOString();
+      existing.remindersSent = [];
+      await writeSubscribers(subscribers);
+    }
     return existing;
   }
 
@@ -80,11 +92,32 @@ export async function addSubscriber(email: string): Promise<Subscriber> {
     email: normalized,
     subscribedAt: new Date().toISOString(),
     remindersSent: [],
+    unsubscribedAt: null,
   };
 
   subscribers.push(subscriber);
   await writeSubscribers(subscribers);
   return subscriber;
+}
+
+export async function unsubscribeEmail(
+  email: string,
+): Promise<{ success: boolean; reason?: string; already?: boolean }> {
+  const subscribers = await readSubscribers();
+  const normalized = email.trim().toLowerCase();
+  const subscriber = subscribers.find((s) => s.email === normalized);
+
+  if (!subscriber) {
+    return { success: false, reason: "This email is not subscribed." };
+  }
+
+  if (subscriber.unsubscribedAt) {
+    return { success: true, already: true };
+  }
+
+  subscriber.unsubscribedAt = new Date().toISOString();
+  await writeSubscribers(subscribers);
+  return { success: true, already: false };
 }
 
 export async function markReminderSent(
@@ -94,7 +127,7 @@ export async function markReminderSent(
   const subscribers = await readSubscribers();
   const normalized = email.trim().toLowerCase();
   const subscriber = subscribers.find((s) => s.email === normalized);
-  if (!subscriber) return;
+  if (!subscriber || subscriber.unsubscribedAt) return;
 
   if (!subscriber.remindersSent.includes(ekadashiDateKey)) {
     subscriber.remindersSent.push(ekadashiDateKey);

@@ -4,6 +4,7 @@ import { SubscribeForm } from "@/components/SubscribeForm";
 import { Diya } from "@/components/Diya";
 import { AudioControl } from "@/components/AudioControl";
 import { PeacockFeather } from "@/components/PeacockFeather";
+import { UnsubscribeField } from "@/components/UnsubscribeField";
 
 export default function Home() {
   const nextEkadashi = getNextEkadashi();
@@ -60,8 +61,9 @@ export default function Home() {
         )}
       </main>
 
-      <footer className="relative z-10 text-center pb-5 px-5">
-        <p className="text-[10px] sm:text-xs text-cream-muted/40 tracking-wide">
+      <footer className="relative z-10 text-center pb-4 px-5">
+        <UnsubscribeField />
+        <p className="text-[10px] sm:text-xs text-cream-muted/40 tracking-wide mt-3">
           Sent with devotion by Vaibhav&apos;s Personal Agent
         </p>
       </footer>
